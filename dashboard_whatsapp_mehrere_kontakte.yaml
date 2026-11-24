@@ -1,0 +1,154 @@
+# RGB-Wanduhr WhatsApp Mehrkontakte: als einzelne manuelle Karte einfügen.
+# Kontakt-IDs stehen ausschließlich im lokalen Home Assistant.
+type: vertical-stack
+cards:
+  - type: markdown
+    content: >-
+      ## WhatsApp-Benachrichtigungen
+
+      Fünf Kontaktplätze mit eigener ID, Blinkfarbe und Dauer.
+      Bei mehreren Nachrichten gewinnt die zuletzt eingegangene.
+  - type: entities
+    title: Allgemein
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.rgb_uhr_whatsapp_ein
+        name: WhatsApp-Blinken insgesamt aktiviert
+  - type: markdown
+    content: "### Kontakt 1 (bisheriger Kontakt)"
+  - type: button
+    name: "Kontakt 1: Private WhatsApp-ID eingeben / ändern"
+    icon: mdi:form-textbox-password
+    entity: input_text.rgb_uhr_whatsapp_kontakt_id
+    show_state: false
+    tap_action:
+      action: more-info
+      entity: input_text.rgb_uhr_whatsapp_kontakt_id
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: light.rgb_uhr_whatsapp_blinkfarbe
+        name: Blinkfarbe und Helligkeit
+      - entity: input_number.rgb_uhr_whatsapp_dauer_1
+        name: Blinkdauer in Sekunden (0 = Standard 10 s)
+  - type: button
+    name: "Kontakt 1 testen"
+    icon: mdi:play-circle-outline
+    show_state: false
+    tap_action:
+      action: perform-action
+      perform_action: script.rgb_uhr_whatsapp_blink_starten
+      data:
+        kontakt: 1
+  - type: markdown
+    content: "### Kontakt 2"
+  - type: button
+    name: "Kontakt 2: Private WhatsApp-ID eingeben / ändern"
+    icon: mdi:form-textbox-password
+    entity: input_text.rgb_uhr_whatsapp_kontakt_2_id
+    show_state: false
+    tap_action:
+      action: more-info
+      entity: input_text.rgb_uhr_whatsapp_kontakt_2_id
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.rgb_uhr_whatsapp_kontakt_2_ein
+        name: Kontakt 2 aktiviert
+      - entity: light.rgb_uhr_whatsapp_kontakt_2_blinkfarbe
+        name: Blinkfarbe und Helligkeit
+      - entity: input_number.rgb_uhr_whatsapp_dauer_2
+        name: Blinkdauer in Sekunden (0 = Standard 10 s)
+  - type: button
+    name: "Kontakt 2 testen"
+    icon: mdi:play-circle-outline
+    show_state: false
+    tap_action:
+      action: perform-action
+      perform_action: script.rgb_uhr_whatsapp_blink_starten
+      data:
+        kontakt: 2
+  - type: markdown
+    content: "### Kontakt 3"
+  - type: button
+    name: "Kontakt 3: Private WhatsApp-ID eingeben / ändern"
+    icon: mdi:form-textbox-password
+    entity: input_text.rgb_uhr_whatsapp_kontakt_3_id
+    show_state: false
+    tap_action:
+      action: more-info
+      entity: input_text.rgb_uhr_whatsapp_kontakt_3_id
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.rgb_uhr_whatsapp_kontakt_3_ein
+        name: Kontakt 3 aktiviert
+      - entity: light.rgb_uhr_whatsapp_kontakt_3_blinkfarbe
+        name: Blinkfarbe und Helligkeit
+      - entity: input_number.rgb_uhr_whatsapp_dauer_3
+        name: Blinkdauer in Sekunden (0 = Standard 10 s)
+  - type: button
+    name: "Kontakt 3 testen"
+    icon: mdi:play-circle-outline
+    show_state: false
+    tap_action:
+      action: perform-action
+      perform_action: script.rgb_uhr_whatsapp_blink_starten
+      data:
+        kontakt: 3
+  - type: markdown
+    content: "### Kontakt 4"
+  - type: button
+    name: "Kontakt 4: Private WhatsApp-ID eingeben / ändern"
+    icon: mdi:form-textbox-password
+    entity: input_text.rgb_uhr_whatsapp_kontakt_4_id
+    show_state: false
+    tap_action:
+      action: more-info
+      entity: input_text.rgb_uhr_whatsapp_kontakt_4_id
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.rgb_uhr_whatsapp_kontakt_4_ein
+        name: Kontakt 4 aktiviert
+      - entity: light.rgb_uhr_whatsapp_kontakt_4_blinkfarbe
+        name: Blinkfarbe und Helligkeit
+      - entity: input_number.rgb_uhr_whatsapp_dauer_4
+        name: Blinkdauer in Sekunden (0 = Standard 10 s)
+  - type: button
+    name: "Kontakt 4 testen"
+    icon: mdi:play-circle-outline
+    show_state: false
+    tap_action:
+      action: perform-action
+      perform_action: script.rgb_uhr_whatsapp_blink_starten
+      data:
+        kontakt: 4
+  - type: markdown
+    content: "### Kontakt 5"
+  - type: button
+    name: "Kontakt 5: Private WhatsApp-ID eingeben / ändern"
+    icon: mdi:form-textbox-password
+    entity: input_text.rgb_uhr_whatsapp_kontakt_5_id
+    show_state: false
+    tap_action:
+      action: more-info
+      entity: input_text.rgb_uhr_whatsapp_kontakt_5_id
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_boolean.rgb_uhr_whatsapp_kontakt_5_ein
+        name: Kontakt 5 aktiviert
+      - entity: light.rgb_uhr_whatsapp_kontakt_5_blinkfarbe
+        name: Blinkfarbe und Helligkeit
+      - entity: input_number.rgb_uhr_whatsapp_dauer_5
+        name: Blinkdauer in Sekunden (0 = Standard 10 s)
+  - type: button
+    name: "Kontakt 5 testen"
+    icon: mdi:play-circle-outline
+    show_state: false
+    tap_action:
+      action: perform-action
+      perform_action: script.rgb_uhr_whatsapp_blink_starten
+      data:
+        kontakt: 5
