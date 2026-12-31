@@ -1,0 +1,266 @@
+# RGB-Wanduhr – Timer- und Stoppuhr-Add-on, Entwurf 1.0.7
+# Als zusätzliches HA-Package ladbar; greift keine bestehenden Entitäten an.
+# Die tatsächliche LED-Ausgabe muss noch mit rgb_uhr.jinja der Version 1.0.6 verbunden werden.
+input_boolean:
+  rgb_uhr_countdown_laeuft:
+    name: RGB Uhr Countdown läuft
+    icon: mdi:timer-play
+  rgb_uhr_stoppuhr_laeuft:
+    name: RGB Uhr Stoppuhr läuft
+    icon: mdi:timer-outline
+  rgb_uhr_countdown_sichtbar:
+    name: RGB Uhr Countdown Einblendung
+    icon: mdi:eye
+
+input_number:
+  rgb_uhr_countdown_minuten:
+    name: RGB Uhr Countdown Minuten
+    min: 1
+    max: 99
+    step: 1
+    mode: box
+    unit_of_measurement: min
+  rgb_uhr_countdown_intervall:
+    name: RGB Uhr Countdown Intervall
+    min: 0
+    max: 3600
+    step: 5
+    mode: box
+    unit_of_measurement: s
+  rgb_uhr_countdown_anzeigedauer:
+    name: RGB Uhr Countdown Einblenddauer
+    min: 1
+    max: 120
+    step: 1
+    mode: box
+    unit_of_measurement: s
+  rgb_uhr_countdown_rest_pause:
+    name: RGB Uhr Countdown Pausen-Restzeit
+    min: 0
+    max: 5940
+    step: 1
+    mode: box
+    unit_of_measurement: s
+  rgb_uhr_stoppuhr_zwischenzeit:
+    name: RGB Uhr Stoppuhr Zwischenzeit
+    min: 0
+    max: 359999
+    step: 1
+    mode: box
+    unit_of_measurement: s
+  rgb_uhr_countdown_start_epoch:
+    name: RGB Uhr Countdown Start Unixzeit
+    min: 0
+    max: 2200000000
+    step: 1
+    mode: box
+  rgb_uhr_stoppuhr_start_epoch:
+    name: RGB Uhr Stoppuhr Start Unixzeit
+    min: 0
+    max: 2200000000
+    step: 1
+    mode: box
+  rgb_uhr_countdown_naechste_einblendung:
+    name: RGB Uhr Countdown nächste Einblendung Unixzeit
+    min: 0
+    max: 2200000000
+    step: 1
+    mode: box
+
+template:
+  - trigger:
+      - platform: time_pattern
+        seconds: '/1'
+      - platform: homeassistant
+        event: start
+    sensor:
+      - name: RGB Uhr Countdown Restsekunden
+        unique_id: rgb_uhr_countdown_restsekunden_107
+        icon: mdi:timer-sand
+        unit_of_measurement: s
+        state: >-
+          {% if is_state('input_boolean.rgb_uhr_countdown_laeuft', 'on') %}
+            {% set deadline = states('input_number.rgb_uhr_countdown_start_epoch') | int(0) %}
+            {{ [0, deadline - as_timestamp(now()) | int] | max }}
+          {% else %}
+            {{ states('input_number.rgb_uhr_countdown_rest_pause') | int(0) }}
+          {% endif %}
+      - name: RGB Uhr Stoppuhr Sekunden
+        unique_id: rgb_uhr_stoppuhr_sekunden_107
+        icon: mdi:timer-outline
+        unit_of_measurement: s
+        state: >-
+          {% set stored = states('input_number.rgb_uhr_stoppuhr_zwischenzeit') | int(0) %}
+          {% if is_state('input_boolean.rgb_uhr_stoppuhr_laeuft', 'on') %}
+            {% set started = states('input_number.rgb_uhr_stoppuhr_start_epoch') | int(0) %}
+            {{ stored + [0, as_timestamp(now()) | int - started] | max }}
+          {% else %}
+            {{ stored }}
+          {% endif %}
+      - name: RGB Uhr Timer Anzeige
+        unique_id: rgb_uhr_timer_anzeige_107
+        icon: mdi:clock-digital
+        state: >-
+          {% if is_state('input_boolean.rgb_uhr_stoppuhr_laeuft', 'on') %}
+            {% set s = states('sensor.rgb_uhr_stoppuhr_sekunden') | int(0) %}
+            {{ '%02d:%02d' | format((s // 60) % 100, s % 60) }}
+          {% elif is_state('input_boolean.rgb_uhr_countdown_laeuft', 'on') and is_state('input_boolean.rgb_uhr_countdown_sichtbar', 'on') %}
+            {% set s = states('sensor.rgb_uhr_countdown_restsekunden') | int(0) %}
+            {{ '%02d:%02d' | format(s // 60, s % 60) }}
+          {% else %}
+            {{ '' }}
+          {% endif %}
+        attributes:
+          art: >-
+            {% if is_state('input_boolean.rgb_uhr_stoppuhr_laeuft','on') %}stoppuhr
+            {% elif is_state('input_boolean.rgb_uhr_countdown_laeuft','on') and is_state('input_boolean.rgb_uhr_countdown_sichtbar','on') %}countdown
+            {% else %}uhr{% endif %}
+          prioritaet: "{{ 100 if is_state('input_boolean.rgb_uhr_stoppuhr_laeuft','on') else 50 if is_state('input_boolean.rgb_uhr_countdown_sichtbar','on') and is_state('input_boolean.rgb_uhr_countdown_laeuft','on') else 0 }}"
+
+script:
+  rgb_uhr_countdown_start:
+    alias: RGB Uhr Countdown Start / Weiter
+    mode: restart
+    sequence:
+      - condition: state
+        entity_id: input_boolean.rgb_uhr_countdown_laeuft
+        state: 'off'
+      - variables:
+          remaining: >-
+            {% set r = states('input_number.rgb_uhr_countdown_rest_pause') | int(0) %}
+            {{ r if r > 0 else states('input_number.rgb_uhr_countdown_minuten') | int(5) * 60 }}
+          ts: "{{ as_timestamp(now()) | int }}"
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_countdown_start_epoch}
+        data: {value: "{{ ts + remaining | int }}"}
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.rgb_uhr_countdown_laeuft}
+      - action: script.turn_on
+        target: {entity_id: script.rgb_uhr_countdown_einblenden}
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_countdown_naechste_einblendung}
+        data:
+          value: "{{ ts + [1, states('input_number.rgb_uhr_countdown_intervall') | int(60)] | max }}"
+
+  rgb_uhr_countdown_pause:
+    alias: RGB Uhr Countdown Pause
+    sequence:
+      - condition: state
+        entity_id: input_boolean.rgb_uhr_countdown_laeuft
+        state: 'on'
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_countdown_rest_pause}
+        data:
+          value: "{{ [0, states('input_number.rgb_uhr_countdown_start_epoch') | int - as_timestamp(now()) | int] | max }}"
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.rgb_uhr_countdown_laeuft}
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.rgb_uhr_countdown_sichtbar}
+
+  rgb_uhr_countdown_reset:
+    alias: RGB Uhr Countdown Reset
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.rgb_uhr_countdown_laeuft
+            - input_boolean.rgb_uhr_countdown_sichtbar
+      - action: script.turn_off
+        target: {entity_id: script.rgb_uhr_countdown_einblenden}
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_countdown_rest_pause}
+        data:
+          value: "{{ states('input_number.rgb_uhr_countdown_minuten') | int(5) * 60 }}"
+
+  rgb_uhr_countdown_einblenden:
+    alias: RGB Uhr Countdown zeitweise einblenden
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.rgb_uhr_countdown_sichtbar}
+      - choose:
+          - conditions: "{{ states('input_number.rgb_uhr_countdown_intervall') | int(60) > 0 }}"
+            sequence:
+              - delay:
+                  seconds: "{{ states('input_number.rgb_uhr_countdown_anzeigedauer') | int(10) }}"
+              - action: input_boolean.turn_off
+                target: {entity_id: input_boolean.rgb_uhr_countdown_sichtbar}
+
+  rgb_uhr_stoppuhr_start:
+    alias: RGB Uhr Stoppuhr Start / Weiter
+    sequence:
+      - condition: state
+        entity_id: input_boolean.rgb_uhr_stoppuhr_laeuft
+        state: 'off'
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_stoppuhr_start_epoch}
+        data: {value: "{{ as_timestamp(now()) | int }}"}
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.rgb_uhr_stoppuhr_laeuft}
+
+  rgb_uhr_stoppuhr_pause:
+    alias: RGB Uhr Stoppuhr Pause
+    sequence:
+      - condition: state
+        entity_id: input_boolean.rgb_uhr_stoppuhr_laeuft
+        state: 'on'
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_stoppuhr_zwischenzeit}
+        data:
+          value: >-
+            {{ [359999, (states('input_number.rgb_uhr_stoppuhr_zwischenzeit') | int(0)) + [0, as_timestamp(now()) | int - (states('input_number.rgb_uhr_stoppuhr_start_epoch') | int(0))] | max] | min }}
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.rgb_uhr_stoppuhr_laeuft}
+
+  rgb_uhr_stoppuhr_reset:
+    alias: RGB Uhr Stoppuhr Reset
+    sequence:
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.rgb_uhr_stoppuhr_laeuft}
+      - action: input_number.set_value
+        target: {entity_id: input_number.rgb_uhr_stoppuhr_zwischenzeit}
+        data: {value: 0}
+
+automation:
+  - id: rgb_uhr_timer_takt_107
+    alias: RGB Uhr Timer – Countdownende und Intervalle
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        seconds: '/1'
+    actions:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.rgb_uhr_countdown_laeuft
+                state: 'on'
+              - condition: template
+                value_template: "{{ as_timestamp(now()) | int >= states('input_number.rgb_uhr_countdown_start_epoch') | int(0) }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id:
+                    - input_boolean.rgb_uhr_countdown_laeuft
+                    - input_boolean.rgb_uhr_countdown_sichtbar
+              - action: input_number.set_value
+                target: {entity_id: input_number.rgb_uhr_countdown_rest_pause}
+                data: {value: 0}
+              - action: persistent_notification.create
+                data:
+                  title: RGB-Wanduhr – Countdown abgelaufen
+                  message: Der Countdown hat 00:00 erreicht.
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.rgb_uhr_countdown_laeuft
+                state: 'on'
+              - condition: template
+                value_template: >-
+                  {{ states('input_number.rgb_uhr_countdown_intervall') | int(60) > 0 and
+                     as_timestamp(now()) | int >= states('input_number.rgb_uhr_countdown_naechste_einblendung') | int(0) }}
+            sequence:
+              - action: input_number.set_value
+                target: {entity_id: input_number.rgb_uhr_countdown_naechste_einblendung}
+                data:
+                  value: "{{ as_timestamp(now()) | int + states('input_number.rgb_uhr_countdown_intervall') | int(60) }}"
+              - action: script.turn_on
+                target: {entity_id: script.rgb_uhr_countdown_einblenden}
