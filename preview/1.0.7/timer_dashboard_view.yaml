@@ -1,0 +1,69 @@
+# Neue Karten für bestehendes RGB-Wanduhr-Dashboard (manuell als Karten anlegen)
+# Als eigenständige Ansicht mit cards: verwendbar.
+title: Timer & Stoppuhr
+path: timer
+icon: mdi:timer
+cards:
+  - type: entities
+    title: Countdown
+    entities:
+      - entity: input_number.rgb_uhr_countdown_minuten
+        name: Dauer in Minuten
+      - entity: input_number.rgb_uhr_countdown_intervall
+        name: Anzeigeintervall in Sekunden (0 = dauerhaft)
+      - entity: input_number.rgb_uhr_countdown_anzeigedauer
+        name: Anzeigedauer in Sekunden
+      - entity: sensor.rgb_uhr_countdown_restsekunden
+        name: Restzeit in Sekunden
+  - type: horizontal-stack
+    cards:
+      - type: button
+        name: Start / Weiter
+        icon: mdi:play
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_countdown_start
+      - type: button
+        name: Pause
+        icon: mdi:pause
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_countdown_pause
+      - type: button
+        name: Reset
+        icon: mdi:restart
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_countdown_reset
+  - type: entities
+    title: Stoppuhr
+    entities:
+      - entity: sensor.rgb_uhr_stoppuhr_sekunden
+        name: Zeit in Sekunden
+      - entity: input_boolean.rgb_uhr_stoppuhr_laeuft
+        name: Stoppuhr läuft (nur Status; bitte Buttons benutzen)
+  - type: horizontal-stack
+    cards:
+      - type: button
+        name: Start / Weiter
+        icon: mdi:play
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_stoppuhr_start
+      - type: button
+        name: Pause
+        icon: mdi:pause
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_stoppuhr_pause
+      - type: button
+        name: Reset
+        icon: mdi:restart
+        tap_action:
+          action: call-service
+          service: script.rgb_uhr_stoppuhr_reset
+  - type: entities
+    title: LED-Anzeige (Schnittstelle für den bestehenden Renderer)
+    entities:
+      - entity: sensor.rgb_uhr_timer_anzeige
+        name: Wert (MM:SS)
